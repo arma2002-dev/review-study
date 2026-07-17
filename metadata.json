@@ -1,0 +1,6 @@
+{
+  "name": "Print Study & Review Quizzer",
+  "description": "A web application that helps you read printed materials, extract key concepts, and take custom-generated review quizzes for active recall.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
