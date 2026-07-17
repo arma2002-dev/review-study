@@ -13,35 +13,33 @@ const PORT = 3000;
 // Enable JSON body parsing with a generous limit for images
 app.use(express.json({ limit: "20mb" }));
 
-// Initialize Gemini Client
-const apiKey = process.env.GEMINI_API_KEY;
-
-let ai: GoogleGenAI | null = null;
-if (apiKey) {
-  ai = new GoogleGenAI({
-    apiKey: apiKey,
+// Helper function to lazily initialize GoogleGenAI client
+function getGeminiClient(): { ai: GoogleGenAI; key: string } {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) {
+    throw new Error("Gemini API key is not configured. Please add GEMINI_API_KEY in the environment variables.");
+  }
+  const ai = new GoogleGenAI({
+    apiKey: key,
     httpOptions: {
       headers: {
         "User-Agent": "aistudio-build",
       },
     },
   });
+  return { ai, key };
 }
 
 // Health check
 app.get("/api/health", (req: Request, res: Response) => {
-  res.json({ status: "ok", hasApiKey: !!apiKey });
+  res.json({ status: "ok", hasApiKey: !!process.env.GEMINI_API_KEY });
 });
 
 // Endpoint: Generate Study Set
 app.post("/api/generate", async (req: Request, res: Response) => {
   try {
-    if (!apiKey || !ai) {
-      return res.status(500).json({
-        error: "Gemini API key is not configured. Please add GEMINI_API_KEY in the Secrets panel in AI Studio.",
-      });
-    }
-
+    const { ai, key } = getGeminiClient();
+    
     const { text, image, mimeType } = req.body;
 
     if (!text && !image) {
