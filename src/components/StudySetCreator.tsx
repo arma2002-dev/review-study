@@ -107,10 +107,30 @@ export default function StudySetCreator({ onCancel, onGenerated }: StudySetCreat
           }),
         });
 
-        const data = await response.json();
         if (!response.ok) {
-          throw new Error(data.error || "워드 문서 변환 실패");
+          let errorMsg = "워드 문서 변환 실패";
+          try {
+            const errData = await response.json();
+            errorMsg = errData.error || errData.details || errorMsg;
+          } catch {
+            try {
+              const textData = await response.text();
+              if (textData.includes("<!DOCTYPE html>") || textData.includes("<html")) {
+                errorMsg = "서버가 올바르지 않은 응답을 반환했습니다. Vercel 서버리스 설정 또는 라우팅 구성 파일(vercel.json)이 유효하지 않거나 API 배포가 진행 중일 수 있습니다.";
+              } else {
+                errorMsg = textData.substring(0, 150) || errorMsg;
+              }
+            } catch {}
+          }
+          throw new Error(errorMsg);
         }
+
+        const contentType = response.headers.get("content-type");
+        if (!contentType || !contentType.includes("application/json")) {
+          throw new Error("서버로부터 올바른 응답(JSON)을 받지 못했습니다. Vercel 서버리스 API 라우팅 설정이 완전하지 않을 수 있습니다.");
+        }
+
+        const data = await response.json();
 
         if (data.text && data.text.trim()) {
           setInputText(data.text);
@@ -224,11 +244,30 @@ export default function StudySetCreator({ onCancel, onGenerated }: StudySetCreat
         }),
       });
 
-      const data = await response.json();
-
       if (!response.ok) {
-        throw new Error(data.error || "학습 세트 생성 실패");
+        let errorMsg = "학습 세트 생성 실패";
+        try {
+          const errData = await response.json();
+          errorMsg = errData.error || errData.details || errorMsg;
+        } catch {
+          try {
+            const textData = await response.text();
+            if (textData.includes("<!DOCTYPE html>") || textData.includes("<html")) {
+              errorMsg = "서버가 올바르지 않은 응답을 반환했습니다. Vercel 서버리스 설정 또는 라우팅 구성 파일(vercel.json)이 유효하지 않거나 API 배포가 진행 중일 수 있습니다.";
+            } else {
+              errorMsg = textData.substring(0, 150) || errorMsg;
+            }
+          } catch {}
+        }
+        throw new Error(errorMsg);
       }
+
+      const contentType = response.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
+        throw new Error("서버로부터 올바른 응답(JSON)을 받지 못했습니다. Vercel 서버리스 API 라우팅 설정이 완전하지 않을 수 있습니다.");
+      }
+
+      const data = await response.json();
 
       // Automatically enrich response with IDs, custom text, and local timestamps
       const generatedSet = {
