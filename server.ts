@@ -147,7 +147,14 @@ Requirements:
       throw new Error("No response returned from Gemini.");
     }
 
-    const parsedData = JSON.parse(textOutput.trim());
+    let cleanedText = textOutput.trim();
+    if (cleanedText.startsWith("```")) {
+      cleanedText = cleanedText.replace(/^```[a-zA-Z0-9]*\n?/, "");
+      cleanedText = cleanedText.replace(/\n?```$/, "");
+      cleanedText = cleanedText.trim();
+    }
+
+    const parsedData = JSON.parse(cleanedText);
     return res.json(parsedData);
 
   } catch (error: any) {

@@ -248,17 +248,19 @@ export default function StudySetCreator({ onCancel, onGenerated }: StudySetCreat
       if (!response.ok) {
         let errorMsg = "학습 세트 생성 실패";
         try {
-          const errData = await response.json();
-          errorMsg = errData.error || errData.details || errorMsg;
-        } catch {
+          const textData = await response.text();
           try {
-            const textData = await response.text();
+            const errData = JSON.parse(textData);
+            errorMsg = errData.error || errData.details || errorMsg;
+          } catch {
             if (textData.includes("<!DOCTYPE html>") || textData.includes("<html")) {
-              errorMsg = "서버가 올바르지 않은 응답을 반환했습니다. Vercel 서버리스 설정 또는 라우팅 구성 파일(vercel.json)이 유효하지 않거나 API 배포가 진행 중일 수 있습니다.";
+              errorMsg = "서버가 올바르지 않은 응답을 반환했습니다. 서버 연결 또는 배포 구성을 확인해 주세요.";
             } else {
               errorMsg = textData.substring(0, 150) || errorMsg;
             }
-          } catch {}
+          }
+        } catch (readErr: any) {
+          errorMsg = readErr.message || errorMsg;
         }
         throw new Error(errorMsg);
       }
