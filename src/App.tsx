@@ -3,8 +3,7 @@ import { StudySet, QuizAttempt, IncorrectAnswer } from "./types";
 import Dashboard from "./components/Dashboard";
 import StudySetCreator from "./components/StudySetCreator";
 import StudySetView from "./components/StudySetView";
-import AuthModal from "./components/AuthModal";
-import { BrainCircuit, Library, FileText, Settings, Heart, AlertTriangle, Trash2, Sun, Moon, Sparkles, Cloud, RefreshCw, LogOut } from "lucide-react";
+import { BrainCircuit, Library, FileText, Settings, Heart, AlertTriangle, Trash2, Sun, Moon, Sparkles, Plus } from "lucide-react";
 
 export default function App() {
   const [studySets, setStudySets] = useState<StudySet[]>([]);
@@ -14,12 +13,6 @@ export default function App() {
   const [currentSetId, setCurrentSetId] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
-
-  const [username, setUsername] = useState<string | null>(null);
-  const [password, setPassword] = useState<string | null>(null);
-  const [showAuthModal, setShowAuthModal] = useState(false);
-  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
-  const [isSyncing, setIsSyncing] = useState(false);
 
   const deleteTargetSet = studySets.find(s => s.id === deleteTargetId);
 
@@ -50,14 +43,6 @@ export default function App() {
         document.documentElement.classList.remove("dark");
       }
 
-      const savedUser = localStorage.getItem("printstudy_auth_username");
-      const savedPass = localStorage.getItem("printstudy_auth_password");
-      const savedSynced = localStorage.getItem("printstudy_last_synced");
-      if (savedUser && savedPass) {
-        setUsername(savedUser);
-        setPassword(savedPass);
-        if (savedSynced) setLastSyncedAt(savedSynced);
-      }
     } catch (e) {
       console.error("Failed to load data from localStorage:", e);
     }
@@ -101,158 +86,6 @@ export default function App() {
     }
   };
 
-  // --- Auth & Dynamic Synchronization Actions ---
-  const triggerSync = async (
-    user: string | null, 
-    pass: string | null, 
-    sets: StudySet[], 
-    attempts: QuizAttempt[], 
-    incorrects: IncorrectAnswer[]
-  ) => {
-    if (!user || !pass) return;
-    setIsSyncing(true);
-    try {
-      const response = await fetch("/api/auth/sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          username: user,
-          password: pass,
-          studySets: sets,
-          quizAttempts: attempts,
-          incorrectAnswers: incorrects
-        }),
-      });
-      if (response.ok) {
-        const result = await response.json();
-        if (result.success) {
-          const now = new Date().toISOString();
-          setLastSyncedAt(now);
-          localStorage.setItem("printstudy_last_synced", now);
-        }
-      }
-    } catch (e) {
-      console.error("Background auto-sync failed:", e);
-    } finally {
-      setIsSyncing(false);
-    }
-  };
-
-  const handlePullAndMerge = async (user: string, pass: string) => {
-    setIsSyncing(true);
-    try {
-      const response = await fetch("/api/auth/pull", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: user, password: pass }),
-      });
-      if (response.ok) {
-        const result = await response.json();
-        if (result.success && result.data) {
-          const cloudData = result.data;
-          
-          const mergeArrays = (local: any[], cloud: any[]) => {
-            const map = new Map();
-            (cloud || []).forEach(item => { if (item?.id) map.set(item.id, item); });
-            (local || []).forEach(item => { if (item?.id) map.set(item.id, item); });
-            return Array.from(map.values());
-          };
-
-          setStudySets(prevSets => {
-            const merged = mergeArrays(prevSets, cloudData.studySets);
-            localStorage.setItem("printstudy_sets", JSON.stringify(merged));
-            
-            setQuizAttempts(prevAttempts => {
-              const mergedAttempts = mergeArrays(prevAttempts, cloudData.quizAttempts);
-              localStorage.setItem("printstudy_attempts", JSON.stringify(mergedAttempts));
-
-              setIncorrectAnswers(prevIncorrects => {
-                const mergedIncorrects = mergeArrays(prevIncorrects, cloudData.incorrectAnswers);
-                localStorage.setItem("printstudy_incorrect_answers", JSON.stringify(mergedIncorrects));
-
-                // Save back to cloud so both server and local are perfectly unified
-                fetch("/api/auth/sync", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    username: user,
-                    password: pass,
-                    studySets: merged,
-                    quizAttempts: mergedAttempts,
-                    incorrectAnswers: mergedIncorrects
-                  }),
-                }).catch(err => console.error("Error pushing unified sync:", err));
-
-                return mergedIncorrects;
-              });
-
-              return mergedAttempts;
-            });
-
-            return merged;
-          });
-
-          const now = new Date().toISOString();
-          setLastSyncedAt(now);
-          localStorage.setItem("printstudy_last_synced", now);
-        }
-      }
-    } catch (e) {
-      console.error("Failed to pull-sync from cloud:", e);
-    } finally {
-      setIsSyncing(false);
-    }
-  };
-
-  const handleLoginSuccess = (user: string, pass: string, serverData: any) => {
-    setUsername(user);
-    setPassword(pass);
-    localStorage.setItem("printstudy_auth_username", user);
-    localStorage.setItem("printstudy_auth_password", pass);
-
-    if (serverData) {
-      const mergeArrays = (local: any[], cloud: any[]) => {
-        const map = new Map();
-        (cloud || []).forEach(item => { if (item?.id) map.set(item.id, item); });
-        (local || []).forEach(item => { if (item?.id) map.set(item.id, item); });
-        return Array.from(map.values());
-      };
-
-      const mergedSets = mergeArrays(studySets, serverData.studySets);
-      const mergedAttempts = mergeArrays(quizAttempts, serverData.quizAttempts);
-      const mergedIncorrects = mergeArrays(incorrectAnswers, serverData.incorrectAnswers);
-
-      setStudySets(mergedSets);
-      setQuizAttempts(mergedAttempts);
-      setIncorrectAnswers(mergedIncorrects);
-
-      localStorage.setItem("printstudy_sets", JSON.stringify(mergedSets));
-      localStorage.setItem("printstudy_attempts", JSON.stringify(mergedAttempts));
-      localStorage.setItem("printstudy_incorrect_answers", JSON.stringify(mergedIncorrects));
-
-      const now = new Date().toISOString();
-      setLastSyncedAt(now);
-      localStorage.setItem("printstudy_last_synced", now);
-
-      triggerSync(user, pass, mergedSets, mergedAttempts, mergedIncorrects);
-    }
-  };
-
-  const handleLogout = () => {
-    setUsername(null);
-    setPassword(null);
-    setLastSyncedAt(null);
-    localStorage.removeItem("printstudy_auth_username");
-    localStorage.removeItem("printstudy_auth_password");
-    localStorage.removeItem("printstudy_last_synced");
-  };
-
-  useEffect(() => {
-    if (username && password) {
-      handlePullAndMerge(username, password);
-    }
-  }, [username, password]);
-
   // Incorrect Answer Handlers
   const handleAddIncorrectAnswer = (newIncorrect: Omit<IncorrectAnswer, "id" | "addedAt">) => {
     const isDuplicate = incorrectAnswers.some(
@@ -267,7 +100,6 @@ export default function App() {
       const updated = [...incorrectAnswers, addedItem];
       setIncorrectAnswers(updated);
       saveIncorrectAnswersToLocalStorage(updated);
-      triggerSync(username, password, studySets, quizAttempts, updated);
     }
   };
 
@@ -275,14 +107,12 @@ export default function App() {
     const updated = incorrectAnswers.filter((item) => item.questionId !== questionId);
     setIncorrectAnswers(updated);
     saveIncorrectAnswersToLocalStorage(updated);
-    triggerSync(username, password, studySets, quizAttempts, updated);
   };
 
   const handleRemoveMultipleIncorrectAnswers = (questionIds: string[]) => {
     const updated = incorrectAnswers.filter((item) => !questionIds.includes(item.questionId));
     setIncorrectAnswers(updated);
     saveIncorrectAnswersToLocalStorage(updated);
-    triggerSync(username, password, studySets, quizAttempts, updated);
   };
 
   const handleSelectSet = (id: string) => {
@@ -312,8 +142,6 @@ export default function App() {
         setCurrentSetId(null);
       }
       setDeleteTargetId(null);
-
-      triggerSync(username, password, updatedSets, updatedAttempts, updatedIncorrects);
     }
   };
 
@@ -330,7 +158,6 @@ export default function App() {
     const updatedSets = [newSet, ...studySets];
     setStudySets(updatedSets);
     saveStudySetsToLocalStorage(updatedSets);
-    triggerSync(username, password, updatedSets, quizAttempts, incorrectAnswers);
     
     // Auto focus on the newly created set!
     setCurrentSetId(newSet.id);
@@ -341,7 +168,6 @@ export default function App() {
     const updatedAttempts = [...quizAttempts, attempt];
     setQuizAttempts(updatedAttempts);
     saveAttemptsToLocalStorage(updatedAttempts);
-    triggerSync(username, password, studySets, updatedAttempts, incorrectAnswers);
   };
 
   const currentSet = studySets.find((s) => s.id === currentSetId);
@@ -377,36 +203,15 @@ export default function App() {
               </span>
             )}
 
-            {/* Sync Status / Login Button */}
-            {username ? (
-              <div className="flex items-center gap-2 bg-stone-100 dark:bg-stone-850 py-1.5 pl-3 pr-2 rounded-xl border border-stone-200 dark:border-stone-800">
-                <span className="flex items-center gap-1.5 text-xs text-stone-600 dark:text-stone-300 font-semibold max-w-[80px] truncate">
-                  <span className={`w-1.5 h-1.5 rounded-full ${isSyncing ? "bg-amber-500 animate-pulse" : "bg-emerald-500"}`}></span>
-                  {username}
-                </span>
-                <button
-                  onClick={() => handlePullAndMerge(username, password || "")}
-                  disabled={isSyncing}
-                  className="p-1 text-stone-400 hover:text-emerald-600 dark:hover:text-emerald-400 rounded-md hover:bg-stone-200 dark:hover:bg-stone-800 transition-all cursor-pointer"
-                  title="지금 클라우드와 동기화"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}`} />
-                </button>
-                <button
-                  onClick={handleLogout}
-                  className="p-1 text-stone-400 hover:text-rose-500 rounded-md hover:bg-stone-200 dark:hover:bg-stone-800 transition-all cursor-pointer"
-                  title="로그아웃"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ) : (
+            {/* Mobile-only header shortcut to create a new set */}
+            {!isCreating && !currentSetId && (
               <button
-                onClick={() => setShowAuthModal(true)}
-                className="flex items-center gap-1 px-2.5 py-1.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 font-semibold text-xs rounded-xl hover:bg-emerald-100 dark:hover:bg-emerald-900/30 transition-all cursor-pointer border border-emerald-200/50 dark:border-emerald-900/40"
+                onClick={handleStartCreate}
+                className="flex sm:hidden items-center justify-center p-2 rounded-xl bg-emerald-600 text-white shadow-sm hover:bg-emerald-700 transition-colors cursor-pointer border border-emerald-500"
+                title="새로운 학습 세트 생성"
+                id="header-mobile-add-btn"
               >
-                <Cloud className="w-3.5 h-3.5" />
-                <span>동기화</span>
+                <Plus className="w-4 h-4" />
               </button>
             )}
 
@@ -498,13 +303,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Auth & Synchronization Modal */}
-      {showAuthModal && (
-        <AuthModal
-          onClose={() => setShowAuthModal(false)}
-          onLoginSuccess={handleLoginSuccess}
-        />
-      )}
     </div>
   );
 }

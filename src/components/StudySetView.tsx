@@ -287,14 +287,14 @@ export default function StudySetView({
         </div>
 
         {/* Tab Controls */}
-        <div className="flex border-b border-stone-200 dark:border-stone-800 mb-8 overflow-x-auto" id="view-tabs">
+        <div className="grid grid-cols-2 sm:flex gap-2 sm:gap-0 sm:border-b sm:border-stone-200 sm:dark:border-stone-800 mb-6 sm:mb-8" id="view-tabs">
           <button
             id="tab-summary"
             onClick={() => setActiveTab("summary")}
-            className={`py-3 px-6 font-medium text-sm border-b-2 transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
+            className={`flex items-center justify-center sm:justify-start gap-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer py-2.5 px-3 sm:py-3 sm:px-6 rounded-xl sm:rounded-none sm:border-b-2 shrink-0 ${
               activeTab === "summary"
-                ? "border-emerald-600 text-emerald-700 dark:text-emerald-400 font-semibold"
-                : "border-transparent text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200"
+                ? "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 sm:bg-transparent sm:dark:bg-transparent sm:border-emerald-600 sm:font-bold"
+                : "bg-white dark:bg-stone-900 text-stone-500 hover:text-stone-700 dark:text-stone-400 border border-stone-200 dark:border-stone-800 sm:border-transparent sm:bg-transparent sm:dark:bg-transparent"
             }`}
           >
             <FileText className="w-4 h-4" />
@@ -303,34 +303,34 @@ export default function StudySetView({
           <button
             id="tab-flashcards"
             onClick={() => setActiveTab("flashcards")}
-            className={`py-3 px-6 font-medium text-sm border-b-2 transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
+            className={`flex items-center justify-center sm:justify-start gap-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer py-2.5 px-3 sm:py-3 sm:px-6 rounded-xl sm:rounded-none sm:border-b-2 shrink-0 ${
               activeTab === "flashcards"
-                ? "border-emerald-600 text-emerald-700 dark:text-emerald-400 font-semibold"
-                : "border-transparent text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200"
+                ? "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 sm:bg-transparent sm:dark:bg-transparent sm:border-emerald-600 sm:font-bold"
+                : "bg-white dark:bg-stone-900 text-stone-500 hover:text-stone-700 dark:text-stone-400 border border-stone-200 dark:border-stone-800 sm:border-transparent sm:bg-transparent sm:dark:bg-transparent"
             }`}
           >
             <BookOpen className="w-4 h-4" />
-            액티브 리콜 (플래시카드)
+            플래시카드
           </button>
           <button
             id="tab-quiz"
             onClick={() => setActiveTab("quiz")}
-            className={`py-3 px-6 font-medium text-sm border-b-2 transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
+            className={`flex items-center justify-center sm:justify-start gap-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer py-2.5 px-3 sm:py-3 sm:px-6 rounded-xl sm:rounded-none sm:border-b-2 shrink-0 ${
               activeTab === "quiz"
-                ? "border-emerald-600 text-emerald-700 dark:text-emerald-400 font-semibold"
-                : "border-transparent text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200"
+                ? "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 sm:bg-transparent sm:dark:bg-transparent sm:border-emerald-600 sm:font-bold"
+                : "bg-white dark:bg-stone-900 text-stone-500 hover:text-stone-700 dark:text-stone-400 border border-stone-200 dark:border-stone-800 sm:border-transparent sm:bg-transparent sm:dark:bg-transparent"
             }`}
           >
             <CheckSquare className="w-4 h-4" />
-            복습 진단 퀴즈
+            복습 퀴즈
           </button>
           <button
             id="tab-incorrect"
             onClick={() => setActiveTab("incorrect")}
-            className={`py-3 px-6 font-medium text-sm border-b-2 transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
+            className={`flex items-center justify-center sm:justify-start gap-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer py-2.5 px-3 sm:py-3 sm:px-6 rounded-xl sm:rounded-none sm:border-b-2 shrink-0 ${
               activeTab === "incorrect"
-                ? "border-rose-500 text-rose-700 dark:text-rose-400 font-semibold"
-                : "border-transparent text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200"
+                ? "bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-400 sm:bg-transparent sm:dark:bg-transparent sm:border-rose-500 sm:font-bold"
+                : "bg-white dark:bg-stone-900 text-stone-500 hover:text-stone-700 dark:text-stone-400 border border-stone-200 dark:border-stone-800 sm:border-transparent sm:bg-transparent sm:dark:bg-transparent"
             }`}
           >
             <AlertCircle className={`w-4 h-4 ${setIncorrects.length > 0 ? "text-rose-500 animate-pulse" : "text-stone-400"}`} />

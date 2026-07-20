@@ -16,6 +16,7 @@ const LOADING_TIPS = [
 ];
 
 export default function StudySetCreator({ onCancel, onGenerated }: StudySetCreatorProps) {
+  const [creatorTab, setCreatorTab] = useState<"text" | "upload">("text");
   const [inputText, setInputText] = useState("");
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [imageName, setImageName] = useState<string>("");
@@ -371,130 +372,161 @@ export default function StudySetCreator({ onCancel, onGenerated }: StudySetCreat
               </div>
             )}
 
-            {/* Split Input Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Left: Text pasting */}
-              <div className="flex flex-col h-full">
-                <label className="font-serif font-bold text-stone-700 dark:text-stone-200 mb-2 flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-stone-500" />
-                  텍스트 직접 붙여넣기
-                </label>
-                <textarea
-                  id="textarea-reading-material"
-                  placeholder="복습하고 싶은 기사, 전공 노트, 인쇄물의 텍스트 본문을 여기에 직접 붙여넣어 주세요..."
-                  value={inputText}
-                  onChange={(e) => setInputText(e.target.value)}
-                  className="w-full flex-grow min-h-[250px] p-4 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl font-serif text-stone-800 dark:text-stone-100 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 resize-none shadow-sm"
-                />
-              </div>
+            {/* Touch-friendly segmented control for smart phones */}
+            <div className="flex bg-stone-100 dark:bg-stone-900 p-1 rounded-xl border border-stone-200/60 dark:border-stone-800/80" id="creator-mode-tabs">
+              <button
+                type="button"
+                onClick={() => setCreatorTab("text")}
+                className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  creatorTab === "text"
+                    ? "bg-white dark:bg-stone-800 text-emerald-700 dark:text-emerald-400 shadow-sm"
+                    : "text-stone-500 hover:text-stone-700 dark:text-stone-400"
+                }`}
+              >
+                <FileText className="w-4 h-4" />
+                텍스트 직접 입력
+              </button>
+              <button
+                type="button"
+                onClick={() => setCreatorTab("upload")}
+                className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  creatorTab === "upload"
+                    ? "bg-white dark:bg-stone-800 text-emerald-700 dark:text-emerald-400 shadow-sm"
+                    : "text-stone-500 hover:text-stone-700 dark:text-stone-400"
+                }`}
+              >
+                <Upload className="w-4 h-4" />
+                사진 / 파일 업로드
+              </button>
+            </div>
 
-              {/* Right: Drag and Drop Image/Document upload */}
-              <div className="flex flex-col h-full">
-                <label className="font-serif font-bold text-stone-700 dark:text-stone-200 mb-2 flex items-center gap-2">
-                  <Upload className="w-4 h-4 text-stone-500" />
-                  인쇄물 사진 또는 문서 파일 올리기
-                </label>
-                
-                <div
-                  id="dropzone"
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onDrop={handleDrop}
-                  className={`flex-grow min-h-[250px] border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-6 text-center transition-all shadow-sm ${
-                    isDragging 
-                      ? "border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20" 
-                      : selectedImage || parsingSuccessMessage
-                        ? "border-stone-300 dark:border-stone-700 bg-stone-25 dark:bg-stone-900/30" 
-                        : "border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 hover:border-stone-300 dark:hover:border-stone-750"
-                  }`}
-                >
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={handleFileChange}
-                    accept="image/*, .docx, .doc, .txt, .md, .hwp, .hwpx"
-                    className="hidden"
+            {/* Conditional Input Rendering based on the selected mode */}
+            <div>
+              {creatorTab === "text" ? (
+                <div className="flex flex-col h-full" id="pane-text-input">
+                  <label className="font-serif font-bold text-stone-700 dark:text-stone-200 mb-2 flex items-center gap-2 text-sm">
+                    <FileText className="w-4 h-4 text-stone-500" />
+                    복습할 본문 텍스트 입력
+                  </label>
+                  <textarea
+                    id="textarea-reading-material"
+                    placeholder="복습하고 싶은 뉴스 기사, 강의록, 전공 요약본, 시험 범위의 텍스트 본문을 여기에 자유롭게 적어주세요..."
+                    value={inputText}
+                    onChange={(e) => setInputText(e.target.value)}
+                    className="w-full min-h-[220px] p-4 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl font-serif text-stone-800 dark:text-stone-100 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 resize-none shadow-sm"
                   />
-
-                  {isParsingDoc ? (
-                    <div className="flex flex-col items-center justify-center space-y-3">
-                      <Loader2 className="w-8 h-8 text-emerald-600 dark:text-emerald-400 animate-spin" />
-                      <p className="text-sm font-medium text-stone-700 dark:text-stone-300">문서에서 텍스트 본문을 추출하고 있습니다...</p>
-                      <p className="text-xs text-stone-400 dark:text-stone-500 font-sans">Word/텍스트 파일 형식을 안전하게 변환 중입니다.</p>
-                    </div>
-                  ) : selectedImage ? (
-                    <div className="w-full h-full flex flex-col justify-between items-center space-y-4">
-                      <div className="relative max-h-[140px] overflow-hidden rounded-lg border border-stone-200 dark:border-stone-800">
-                        <img
-                          src={`data:image/jpeg;base64,${selectedImage}`}
-                          alt="업로드된 스캔 이미지"
-                          referrerPolicy="no-referrer"
-                          className="object-contain max-h-[140px] w-auto"
-                        />
-                      </div>
-                      <div>
-                        <p className="text-xs font-semibold text-stone-700 dark:text-stone-300 font-mono line-clamp-1">
-                          {imageName}
-                        </p>
-                        <p className="text-stone-400 dark:text-stone-500 text-[10px] mt-1 font-sans">
-                          스캔 사진이 등록되었습니다. 복습 문제 생성 시 자동 스캔(OCR)이 시작됩니다.
-                        </p>
-                      </div>
-                      <button
-                        onClick={removeSelectedImage}
-                        className="text-xs text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 font-semibold transition-colors cursor-pointer"
-                      >
-                        사진 지우기 및 교체
-                      </button>
-                    </div>
-                  ) : parsingSuccessMessage ? (
-                    <div className="w-full h-full flex flex-col justify-center items-center space-y-4 p-4">
-                      <div className="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
-                        <FileText className="w-6 h-6" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 line-clamp-1">
-                          텍스트 본문 추출 완료
-                        </p>
-                        <p className="text-stone-500 dark:text-stone-400 text-[10px] mt-1 max-w-[250px] mx-auto leading-relaxed">
-                          왼쪽 입력란에 본문이 삽입되었습니다. 원하실 경우 언제든 텍스트를 직접 추가하거나 수정하실 수 있습니다.
-                        </p>
-                      </div>
-                      <button
-                        onClick={() => {
-                          setParsingSuccessMessage(null);
-                          setSelectedImage(null);
-                          setImageName("");
-                          if (fileInputRef.current) fileInputRef.current.value = "";
-                        }}
-                        className="text-xs text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 font-medium transition-colors cursor-pointer underline"
-                      >
-                        다른 파일 업로드하기
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center cursor-pointer" onClick={triggerFileSelect}>
-                      <div className="w-12 h-12 rounded-full bg-stone-100 dark:bg-stone-850 flex items-center justify-center text-stone-400 dark:text-stone-500 mb-4">
-                        <Upload className="w-6 h-6" />
-                      </div>
-                      <p className="text-stone-700 dark:text-stone-300 text-sm font-semibold mb-1">
-                        스캔 사진이나 문서를 드래그하거나 클릭하세요
-                      </p>
-                      <p className="text-stone-400 dark:text-stone-500 text-[10px] max-w-[240px] leading-relaxed mb-3">
-                        전공 서적 촬영본, 프린트 스캔 사진, Word(.docx), 또는 텍스트(.txt) 문서를 올려보세요. (최대 15MB)
-                      </p>
-                      
-                      {/* Supported Formats Pill Row */}
-                      <div className="flex flex-wrap gap-1.5 justify-center">
-                        <span className="text-[9px] font-mono bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 px-1.5 py-0.5 rounded border border-emerald-100 dark:border-emerald-900/30">DOCX</span>
-                        <span className="text-[9px] font-mono bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-400 px-1.5 py-0.5 rounded border border-blue-100 dark:border-blue-900/30">TXT/MD</span>
-                        <span className="text-[9px] font-mono bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 px-1.5 py-0.5 rounded border border-amber-100 dark:border-amber-900/30">JPG/PNG</span>
-                        <span className="text-[9px] font-mono bg-stone-50 dark:bg-stone-800 text-stone-600 dark:text-stone-400 px-1.5 py-0.5 rounded border border-stone-200 dark:border-stone-700 font-sans font-medium">HWP 안내</span>
-                      </div>
-                    </div>
-                  )}
+                  <p className="text-[11px] text-stone-400 dark:text-stone-500 mt-2">
+                    텍스트가 길수록 더욱 정교한 퀴즈와 심층적인 요약 노트가 제작됩니다.
+                  </p>
                 </div>
-              </div>
+              ) : (
+                <div className="flex flex-col h-full" id="pane-file-upload">
+                  <label className="font-serif font-bold text-stone-700 dark:text-stone-200 mb-2 flex items-center gap-2 text-sm">
+                    <Upload className="w-4 h-4 text-stone-500" />
+                    인쇄물 촬영 사진 또는 문서 파일
+                  </label>
+                  
+                  <div
+                    id="dropzone"
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                    className={`min-h-[220px] border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-6 text-center transition-all shadow-sm ${
+                      isDragging 
+                        ? "border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20" 
+                        : selectedImage || parsingSuccessMessage
+                          ? "border-stone-300 dark:border-stone-700 bg-stone-25 dark:bg-stone-900/30" 
+                          : "border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 hover:border-stone-300 dark:hover:border-stone-750"
+                    }`}
+                  >
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      onChange={handleFileChange}
+                      accept="image/*, .docx, .doc, .txt, .md, .hwp, .hwpx"
+                      className="hidden"
+                    />
+
+                    {isParsingDoc ? (
+                      <div className="flex flex-col items-center justify-center space-y-3">
+                        <Loader2 className="w-8 h-8 text-emerald-600 dark:text-emerald-400 animate-spin" />
+                        <p className="text-sm font-medium text-stone-700 dark:text-stone-300">문서에서 텍스트 본문을 추출하고 있습니다...</p>
+                        <p className="text-xs text-stone-400 dark:text-stone-500 font-sans">Word/텍스트 파일 형식을 안전하게 변환 중입니다.</p>
+                      </div>
+                    ) : selectedImage ? (
+                      <div className="w-full h-full flex flex-col justify-between items-center space-y-4">
+                        <div className="relative max-h-[140px] overflow-hidden rounded-lg border border-stone-200 dark:border-stone-800">
+                          <img
+                            src={`data:image/jpeg;base64,${selectedImage}`}
+                            alt="업로드된 스캔 이미지"
+                            referrerPolicy="no-referrer"
+                            className="object-contain max-h-[140px] w-auto"
+                          />
+                        </div>
+                        <div>
+                          <p className="text-xs font-semibold text-stone-700 dark:text-stone-300 font-mono line-clamp-1">
+                            {imageName}
+                          </p>
+                          <p className="text-stone-400 dark:text-stone-500 text-[10px] mt-1 font-sans">
+                            스캔 사진이 등록되었습니다. 복습 문제 생성 시 자동 스캔(OCR)이 시작됩니다.
+                          </p>
+                        </div>
+                        <button
+                          onClick={removeSelectedImage}
+                          className="text-xs text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 font-semibold transition-colors cursor-pointer"
+                        >
+                          사진 지우기 및 교체
+                        </button>
+                      </div>
+                    ) : parsingSuccessMessage ? (
+                      <div className="w-full h-full flex flex-col justify-center items-center space-y-4 p-4">
+                        <div className="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
+                          <FileText className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 line-clamp-1">
+                            텍스트 본문 추출 완료
+                          </p>
+                          <p className="text-stone-500 dark:text-stone-400 text-[10px] mt-1 max-w-[250px] mx-auto leading-relaxed">
+                            본문 텍스트가 정상 추출되었습니다. 상단의 &apos;텍스트 직접 입력&apos; 탭으로 이동하면 내용을 확인하고 수정할 수 있습니다.
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => {
+                            setParsingSuccessMessage(null);
+                            setSelectedImage(null);
+                            setImageName("");
+                            if (fileInputRef.current) fileInputRef.current.value = "";
+                          }}
+                          className="text-xs text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 font-medium transition-colors cursor-pointer underline"
+                        >
+                          다른 파일 업로드하기
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center cursor-pointer" onClick={triggerFileSelect}>
+                        <div className="w-12 h-12 rounded-full bg-stone-100 dark:bg-stone-850 flex items-center justify-center text-stone-400 dark:text-stone-500 mb-4">
+                          <Upload className="w-6 h-6" />
+                        </div>
+                        <p className="text-stone-700 dark:text-stone-300 text-sm font-semibold mb-1">
+                          스캔 사진이나 문서를 터치하세요
+                        </p>
+                        <p className="text-stone-400 dark:text-stone-500 text-[10px] max-w-[240px] leading-relaxed mb-3">
+                          전공 서적 촬영본, 프린트 스캔 사진, Word(.docx), 또는 텍스트(.txt) 문서를 올려보세요. (최대 15MB)
+                        </p>
+                        
+                        {/* Supported Formats Pill Row */}
+                        <div className="flex flex-wrap gap-1.5 justify-center">
+                          <span className="text-[9px] font-mono bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 px-1.5 py-0.5 rounded border border-emerald-100 dark:border-emerald-900/30">DOCX</span>
+                          <span className="text-[9px] font-mono bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-400 px-1.5 py-0.5 rounded border border-blue-100 dark:border-blue-900/30">TXT/MD</span>
+                          <span className="text-[9px] font-mono bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 px-1.5 py-0.5 rounded border border-amber-100 dark:border-amber-900/30">JPG/PNG</span>
+                          <span className="text-[9px] font-mono bg-stone-50 dark:bg-stone-800 text-stone-600 dark:text-stone-400 px-1.5 py-0.5 rounded border border-stone-200 dark:border-stone-700 font-sans font-medium">HWP 안내</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Action Bar */}
