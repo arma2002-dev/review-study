@@ -35,6 +35,188 @@ app.get("/api/health", (req: Request, res: Response) => {
   res.json({ status: "ok", hasApiKey: !!process.env.GEMINI_API_KEY });
 });
 
+// --- Auth & Data Synchronization APIs ---
+import fs from "fs";
+import crypto from "crypto";
+
+const DATA_DIR = path.join(process.cwd(), "data");
+
+// Create data directory if not exists
+if (!fs.existsSync(DATA_DIR)) {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  } catch (err) {
+    console.error("Failed to create data directory", err);
+  }
+}
+
+const USERS_FILE = path.join(DATA_DIR, "users.json");
+
+// Local users db cache
+let localUsers: { [username: string]: string } = {};
+try {
+  if (fs.existsSync(USERS_FILE)) {
+    localUsers = JSON.parse(fs.readFileSync(USERS_FILE, "utf-8"));
+  }
+} catch (err) {
+  console.error("Error reading users.json:", err);
+}
+
+function saveUsersFile() {
+  try {
+    fs.writeFileSync(USERS_FILE, JSON.stringify(localUsers, null, 2));
+  } catch (err) {
+    console.error("Error writing users.json:", err);
+  }
+}
+
+function getUserFilePath(username: string): string {
+  const safeName = username.replace(/[^a-zA-Z0-9_-]/g, "");
+  return path.join(DATA_DIR, `data_${safeName}.json`);
+}
+
+function hashPassword(password: string): string {
+  return crypto.createHash("sha256").update(password + "my_review_mate_salt_2026").digest("hex");
+}
+
+// 1. Register User
+app.post("/api/auth/register", (req: Request, res: Response) => {
+  try {
+    const { username, password } = req.body;
+    if (!username || !password) {
+      return res.status(400).json({ error: "아이디와 비밀번호를 모두 입력해주세요." });
+    }
+    
+    const trimmedUser = username.trim().toLowerCase();
+    if (trimmedUser.length < 3) {
+      return res.status(400).json({ error: "아이디는 최소 3글자 이상이어야 합니다." });
+    }
+    if (password.length < 4) {
+      return res.status(400).json({ error: "비밀번호는 최소 4글자 이상이어야 합니다." });
+    }
+
+    if (localUsers[trimmedUser]) {
+      return res.status(400).json({ error: "이미 존재하는 아이디입니다." });
+    }
+
+    localUsers[trimmedUser] = hashPassword(password);
+    saveUsersFile();
+
+    res.json({ success: true, message: "회원가입이 성공적으로 완료되었습니다!" });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || "회원가입 중 에러가 발생했습니다." });
+  }
+});
+
+// 2. Login User
+app.post("/api/auth/login", (req: Request, res: Response) => {
+  try {
+    const { username, password } = req.body;
+    if (!username || !password) {
+      return res.status(400).json({ error: "아이디와 비밀번호를 모두 입력해주세요." });
+    }
+
+    const trimmedUser = username.trim().toLowerCase();
+    const hashed = hashPassword(password);
+
+    if (!localUsers[trimmedUser] || localUsers[trimmedUser] !== hashed) {
+      return res.status(400).json({ error: "아이디 또는 비밀번호가 일치하지 않습니다." });
+    }
+
+    // Load saved user data if exists
+    let userData = { studySets: [], quizAttempts: [], incorrectAnswers: [] };
+    const userFile = getUserFilePath(trimmedUser);
+    if (fs.existsSync(userFile)) {
+      try {
+        userData = JSON.parse(fs.readFileSync(userFile, "utf-8"));
+      } catch (e) {
+        console.error("Error reading user file:", e);
+      }
+    }
+
+    res.json({ 
+      success: true, 
+      username: trimmedUser,
+      data: userData 
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || "로그인 중 에러가 발생했습니다." });
+  }
+});
+
+// 3. Sync local data to Cloud
+app.post("/api/auth/sync", (req: Request, res: Response) => {
+  try {
+    const { username, password, studySets, quizAttempts, incorrectAnswers } = req.body;
+    if (!username) {
+      return res.status(400).json({ error: "사용자 아이디가 누락되었습니다." });
+    }
+
+    const trimmedUser = username.trim().toLowerCase();
+    
+    if (password) {
+      const hashed = hashPassword(password);
+      if (!localUsers[trimmedUser] || localUsers[trimmedUser] !== hashed) {
+        return res.status(401).json({ error: "인증 정보가 만료되었거나 올바르지 않습니다." });
+      }
+    }
+
+    const userFile = getUserFilePath(trimmedUser);
+    const payload = {
+      studySets: studySets || [],
+      quizAttempts: quizAttempts || [],
+      incorrectAnswers: incorrectAnswers || [],
+      syncedAt: new Date().toISOString()
+    };
+
+    fs.writeFileSync(userFile, JSON.stringify(payload, null, 2));
+
+    res.json({ 
+      success: true, 
+      message: "클라우드 동기화가 성공적으로 완료되었습니다.", 
+      syncedAt: payload.syncedAt 
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || "동기화 중 에러가 발생했습니다." });
+  }
+});
+
+// 4. Pull data from Cloud
+app.post("/api/auth/pull", (req: Request, res: Response) => {
+  try {
+    const { username, password } = req.body;
+    if (!username) {
+      return res.status(400).json({ error: "사용자 아이디가 누락되었습니다." });
+    }
+
+    const trimmedUser = username.trim().toLowerCase();
+    
+    if (password) {
+      const hashed = hashPassword(password);
+      if (!localUsers[trimmedUser] || localUsers[trimmedUser] !== hashed) {
+        return res.status(401).json({ error: "인증 정보가 만료되었거나 올바르지 않습니다." });
+      }
+    }
+
+    const userFile = getUserFilePath(trimmedUser);
+    let userData = { studySets: [], quizAttempts: [], incorrectAnswers: [] };
+    if (fs.existsSync(userFile)) {
+      try {
+        userData = JSON.parse(fs.readFileSync(userFile, "utf-8"));
+      } catch (e) {
+        console.error("Error reading user data file during pull:", e);
+      }
+    }
+
+    res.json({ 
+      success: true, 
+      data: userData 
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || "데이터 동기화 다운로드 중 에러가 발생했습니다." });
+  }
+});
+
 // Endpoint: Generate Study Set
 app.post("/api/generate", async (req: Request, res: Response) => {
   try {
