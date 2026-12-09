@@ -131,15 +131,33 @@ Requirements:
       required: ["title", "summary", "flashcards", "quiz"]
     };
 
-    const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
+    const requestPayload = {
       contents: { parts: contentsParts },
       config: {
         responseMimeType: "application/json",
         responseSchema: responseSchema,
         systemInstruction: "You are an expert educator, tutor, and cognitive scientist. Your job is to help users master printed material by extracting high-yield summaries, generating active recall cards, and building effective quizzes with rich explanations. Ensure high accuracy and do not hallucinate.",
       },
-    });
+    };
+
+    let response;
+    try {
+      response = await ai.models.generateContent({
+        model: "gemini-4-hydrogen",
+        ...requestPayload,
+      });
+    } catch (primaryErr: any) {
+      const msg = String(primaryErr?.message || primaryErr || "");
+      const status = primaryErr?.status || primaryErr?.code;
+      if (status === 404 || msg.includes("not found") || msg.includes("not supported") || msg.includes("404")) {
+        response = await ai.models.generateContent({
+          model: "gemini-2.5-flash",
+          ...requestPayload,
+        });
+      } else {
+        throw primaryErr;
+      }
+    }
 
     const textOutput = response.text;
     if (!textOutput) {
@@ -159,8 +177,8 @@ Requirements:
   } catch (error: any) {
     console.error("Error generating study set:", error);
     return res.status(500).json({
-      error: "Failed to generate study set. Please try again.",
-      details: error.message || error,
+      error: error?.message || "Failed to generate study set. Please try again.",
+      details: error?.message || String(error),
     });
   }
 });

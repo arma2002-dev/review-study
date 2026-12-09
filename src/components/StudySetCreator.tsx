@@ -61,6 +61,47 @@ export default function StudySetCreator({ onCancel, onGenerated }: StudySetCreat
     });
   };
 
+  const compressImageToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result !== "string") {
+          reject(new Error("Failed to read image file"));
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1600;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            resolve(reader.result!.toString().split(",")[1]);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+          resolve(dataUrl.split(",")[1]);
+        };
+        img.onerror = () => reject(new Error("이미지 디코딩에 실패했습니다."));
+        img.src = reader.result;
+      };
+      reader.onerror = (err) => reject(err);
+      reader.readAsDataURL(file);
+    });
+  };
+
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (files && files.length > 0) {
@@ -82,7 +123,7 @@ export default function StudySetCreator({ onCancel, onGenerated }: StudySetCreat
     if (file.type.startsWith("image/") || name.endsWith(".jpg") || name.endsWith(".jpeg") || name.endsWith(".png") || name.endsWith(".webp")) {
       try {
         setImageName(file.name);
-        const base64 = await convertFileToBase64(file);
+        const base64 = await compressImageToBase64(file);
         setSelectedImage(base64);
         setParsingSuccessMessage("인쇄물 이미지/사진이 등록되었습니다. 인공지능이 복습 가이드 제작 시 사진의 글씨를 자동 분석합니다.");
       } catch (err) {
@@ -111,17 +152,19 @@ export default function StudySetCreator({ onCancel, onGenerated }: StudySetCreat
         if (!response.ok) {
           let errorMsg = "워드 문서 변환 실패";
           try {
-            const errData = await response.json();
-            errorMsg = errData.error || errData.details || errorMsg;
-          } catch {
+            const textData = await response.text();
             try {
-              const textData = await response.text();
+              const errData = JSON.parse(textData);
+              errorMsg = errData.error || errData.details || errorMsg;
+            } catch {
               if (textData.includes("<!DOCTYPE html>") || textData.includes("<html")) {
-                errorMsg = "서버가 올바르지 않은 응답을 반환했습니다. Vercel 서버리스 설정 또는 라우팅 구성 파일(vercel.json)이 유효하지 않거나 API 배포가 진행 중일 수 있습니다.";
+                errorMsg = "서버가 올바르지 않은 응답을 반환했습니다. 서버 연결 또는 배포 구성을 확인해 주세요.";
               } else {
                 errorMsg = textData.substring(0, 150) || errorMsg;
               }
-            } catch {}
+            }
+          } catch (readErr: any) {
+            errorMsg = readErr.message || errorMsg;
           }
           throw new Error(errorMsg);
         }
