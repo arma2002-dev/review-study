@@ -9,31 +9,62 @@
 
 @variant dark (&:where(.dark, .dark *));
 
-/* Custom styles for printing */
+/* Custom styles for printing (1 A4 page per tab section) */
+@page {
+  size: A4 portrait;
+  margin: 10mm 12mm;
+}
+
 @media print {
+  html,
   body {
     background-color: white !important;
-    color: black !important;
-    font-size: 12pt !important;
+    color: #1c1917 !important;
+    font-size: 10pt !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
-  
+
   .no-print {
     display: none !important;
   }
-  
+
   .print-only {
     display: block !important;
   }
-  
+
+  .print-a4-page {
+    width: 100% !important;
+    height: 265mm !important;
+    max-height: 265mm !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    background: white !important;
+  }
+
+  .print-a4-page:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
   .print-page-break {
     page-break-before: always;
+    break-before: page;
   }
 
   .print-card {
-    border: 1px solid #ccc !important;
+    border: 1px solid #d6d3d1 !important;
     box-shadow: none !important;
-    margin-bottom: 20px !important;
     page-break-inside: avoid;
+    break-inside: avoid;
   }
 }
 
