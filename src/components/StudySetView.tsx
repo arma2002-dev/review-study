@@ -60,7 +60,6 @@ export default function StudySetView({
     includeFlashcards: true,
     includeQuiz: true,
     includeAnswers: true,
-    includeIncorrect: true,
   });
 
   const handleOpenPrintModal = () => {
@@ -1035,20 +1034,14 @@ export default function StudySetView({
         );
         const useTwoColAnswers = studySet.quiz.length > 5 || answersCharCount > 950;
 
-        const incorrectCharCount = setIncorrects.reduce(
-          (acc, item) => acc + item.questionText.length + item.explanation.length + item.correctAnswer.length,
-          0
-        );
-        const useTwoColIncorrect = setIncorrects.length > 4 || incorrectCharCount > 850;
-
         const formattedDate = new Date(studySet.createdAt).toLocaleDateString();
 
         return (
           <div className="print-only hidden font-serif bg-white text-stone-900" id="print-sheet">
             {/* PAGE 1: Summary */}
             {printConfig.includeSummary && (
-              <section className="print-a4-page p-2">
-                <div className="border-b-2 border-stone-900 pb-2 mb-3 flex items-end justify-between gap-4 shrink-0">
+              <section className="print-a4-page">
+                <div className="border-b-2 border-stone-900 pb-2.5 mb-4 flex items-end justify-between gap-4">
                   <div>
                     <p className="text-[8.5pt] font-mono uppercase tracking-wider text-stone-500">
                       나의 복습 메이트 • A4 학습 워크시트
@@ -1056,51 +1049,50 @@ export default function StudySetView({
                     <h1 className="text-[15pt] font-extrabold tracking-tight leading-tight text-stone-900">
                       I. 핵심 요약 정리
                     </h1>
-                    <p className="text-[10pt] font-semibold text-stone-600 mt-0.5 truncate max-w-[130mm]">
+                    <p className="text-[10pt] font-semibold text-stone-600 mt-0.5">
                       {studySet.title}
                     </p>
                   </div>
-                  <div className="text-[8.5pt] font-mono text-stone-600 text-right shrink-0 border border-stone-300 px-2.5 py-1 rounded">
+                  <div className="text-[8.5pt] font-mono text-stone-600 text-right shrink-0">
                     <div>작성일: {formattedDate}</div>
                     <div>항목 수: {studySet.summary.length}개</div>
                   </div>
                 </div>
 
-                <div className="print-card border border-stone-300 rounded-xl p-4 flex-1 flex flex-col justify-between overflow-hidden">
-                  <ol
-                    className={`list-decimal pl-5 flex-1 ${
-                      isDenseSummary
-                        ? "space-y-2 text-[9.5pt] leading-snug"
-                        : "space-y-3 text-[10.5pt] leading-relaxed"
-                    }`}
-                  >
-                    {studySet.summary.map((pt, idx) => {
-                      const hasColon = pt.includes(":");
-                      return (
-                        <li key={idx} className="pl-1">
-                          {hasColon ? (
-                            <>
-                              <strong>{pt.split(":")[0]}:</strong> {pt.split(":").slice(1).join(":")}
-                            </>
-                          ) : (
-                            pt
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                  <div className="pt-2 mt-2 border-t border-stone-200 flex justify-between text-[8pt] font-sans text-stone-400 shrink-0">
-                    <span>핵심 개념을 소리 내어 설명해 보며 기억을 점검하세요.</span>
-                    <span>1 / Summary</span>
-                  </div>
+                <ol
+                  className={`list-decimal pl-6 ${
+                    isDenseSummary
+                      ? "space-y-2.5 text-[9.5pt] leading-snug"
+                      : "space-y-3.5 text-[10.5pt] leading-relaxed"
+                  }`}
+                >
+                  {studySet.summary.map((pt, idx) => {
+                    const hasColon = pt.includes(":");
+                    return (
+                      <li key={idx} className="pl-1">
+                        {hasColon ? (
+                          <>
+                            <strong>{pt.split(":")[0]}:</strong> {pt.split(":").slice(1).join(":")}
+                          </>
+                        ) : (
+                          pt
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+
+                <div className="pt-3 mt-6 border-t border-stone-200 flex justify-between text-[8pt] font-sans text-stone-400">
+                  <span>핵심 개념을 소리 내어 설명해 보며 기억을 점검하세요.</span>
+                  <span>I. 핵심 요약 정리</span>
                 </div>
               </section>
             )}
 
             {/* PAGE 2: Flashcards (Pocket printable design, 1 A4 sheet) */}
             {printConfig.includeFlashcards && (
-              <section className="print-a4-page p-2">
-                <div className="border-b-2 border-stone-900 pb-2 mb-2.5 flex items-end justify-between gap-4 shrink-0">
+              <section className="print-a4-page">
+                <div className="border-b-2 border-stone-900 pb-2.5 mb-3 flex items-end justify-between gap-4">
                   <div>
                     <p className="text-[8.5pt] font-mono uppercase tracking-wider text-stone-500">
                       나의 복습 메이트 • 휴대용 암기 카드
@@ -1112,18 +1104,18 @@ export default function StudySetView({
                       ※ 점선을 따라 오려 앞면(Q)과 뒷면(A)을 접어 사용하세요. ({studySet.title})
                     </p>
                   </div>
-                  <div className="text-[8.5pt] font-mono text-stone-600 text-right shrink-0 border border-stone-300 px-2.5 py-1 rounded">
+                  <div className="text-[8.5pt] font-mono text-stone-600 text-right shrink-0">
                     <div>작성일: {formattedDate}</div>
                     <div>카드: {studySet.flashcards.length}장</div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5 flex-1 auto-rows-fr overflow-hidden">
+                <div className="grid grid-cols-2 gap-2.5">
                   {studySet.flashcards.map((fc, idx) => (
                     <div
                       key={idx}
-                      className={`border border-dashed border-stone-400 rounded-lg flex flex-col justify-between bg-stone-50/10 overflow-hidden ${
-                        isDenseFlashcards ? "p-2.5" : "p-3"
+                      className={`border border-dashed border-stone-400 rounded-lg flex flex-col justify-between bg-white break-inside-avoid ${
+                        isDenseFlashcards ? "p-2.5 min-h-[38mm]" : "p-3 min-h-[42mm]"
                       }`}
                     >
                       <div>
@@ -1141,7 +1133,7 @@ export default function StudySetView({
                           Q. {fc.question}
                         </p>
                       </div>
-                      <div className="mt-1.5 pt-1.5 border-t border-dotted border-stone-300">
+                      <div className="mt-2 pt-1.5 border-t border-dotted border-stone-300">
                         <p
                           className={`text-stone-700 font-medium leading-snug ${
                             isDenseFlashcards ? "text-[8pt]" : "text-[9pt]"
@@ -1159,8 +1151,8 @@ export default function StudySetView({
 
             {/* PAGE 3: Quiz Paper (1 A4 sheet) */}
             {printConfig.includeQuiz && (
-              <section className="print-a4-page p-2">
-                <div className="border-b-2 border-stone-900 pb-2 mb-2.5 flex items-end justify-between gap-4 shrink-0">
+              <section className="print-a4-page">
+                <div className="border-b-2 border-stone-900 pb-2.5 mb-3.5 flex items-end justify-between gap-4">
                   <div>
                     <p className="text-[8.5pt] font-mono uppercase tracking-wider text-stone-500">
                       나의 복습 메이트 • 성취도 진단 평가지
@@ -1168,81 +1160,79 @@ export default function StudySetView({
                     <h1 className="text-[15pt] font-extrabold tracking-tight leading-tight text-stone-900">
                       III. 복습 진단 퀴즈
                     </h1>
-                    <p className="text-[9.5pt] font-semibold text-stone-600 mt-0.5 truncate max-w-[115mm]">
+                    <p className="text-[9.5pt] font-semibold text-stone-600 mt-0.5">
                       {studySet.title}
                     </p>
                   </div>
-                  <div className="text-[8pt] font-mono text-stone-600 shrink-0 border border-stone-300 px-2.5 py-1 rounded space-y-0.5">
+                  <div className="text-[8pt] font-mono text-stone-600 text-right shrink-0 space-y-0.5">
                     <div>작성일: {formattedDate}</div>
                     <div>성명: ______________ | 점수: ____ / {studySet.quiz.length}</div>
                   </div>
                 </div>
 
-                <div className="print-card border border-stone-300 rounded-xl p-3.5 flex-1 flex flex-col justify-between overflow-hidden">
-                  <div
-                    className={
-                      useTwoColQuiz
-                        ? "grid grid-cols-2 gap-x-5 gap-y-2.5 text-[8.5pt] leading-snug"
-                        : isDenseQuiz
-                        ? "space-y-2.5 text-[9pt] leading-snug"
-                        : "space-y-3.5 text-[10pt] leading-normal"
-                    }
-                  >
-                    {studySet.quiz.map((q: QuizQuestion, i: number) => (
-                      <div key={q.id} className="break-inside-avoid">
-                        <p className="font-bold mb-1 text-stone-900">
-                          {i + 1}. {q.question}
-                        </p>
+                <div
+                  className={
+                    useTwoColQuiz
+                      ? "grid grid-cols-2 gap-x-6 gap-y-3 text-[8.5pt] leading-snug"
+                      : isDenseQuiz
+                      ? "space-y-3 text-[9pt] leading-snug"
+                      : "space-y-4 text-[10pt] leading-normal"
+                  }
+                >
+                  {studySet.quiz.map((q: QuizQuestion, i: number) => (
+                    <div key={q.id} className="break-inside-avoid">
+                      <p className="font-bold mb-1.5 text-stone-900">
+                        {i + 1}. {q.question}
+                      </p>
 
-                        {q.type === "multiple-choice" && (
-                          <div className="grid grid-cols-2 gap-x-3 gap-y-1 pl-3 text-[0.92em]">
-                            {q.options?.map((opt, oIdx) => (
-                              <span key={oIdx} className="flex items-start gap-1.5">
-                                <span className="w-2.5 h-2.5 border border-stone-600 inline-block mt-1 shrink-0"></span>
-                                <span>
-                                  {oIdx + 1}) {opt}
-                                </span>
+                      {q.type === "multiple-choice" && (
+                        <div className="grid grid-cols-2 gap-x-3 gap-y-1 pl-3 text-[0.92em]">
+                          {q.options?.map((opt, oIdx) => (
+                            <span key={oIdx} className="flex items-start gap-1.5">
+                              <span className="w-2.5 h-2.5 border border-stone-600 inline-block mt-1 shrink-0"></span>
+                              <span>
+                                {oIdx + 1}) {opt}
                               </span>
-                            ))}
-                          </div>
-                        )}
-
-                        {q.type === "true-false" && (
-                          <div className="flex gap-5 pl-3 text-[0.92em]">
-                            <span className="flex items-center gap-1.5">
-                              <span className="w-2.5 h-2.5 border border-stone-600 inline-block"></span>
-                              참 (True)
                             </span>
-                            <span className="flex items-center gap-1.5">
-                              <span className="w-2.5 h-2.5 border border-stone-600 inline-block"></span>
-                              거짓 (False)
-                            </span>
-                          </div>
-                        )}
+                          ))}
+                        </div>
+                      )}
 
-                        {q.type === "fill-blank" && (
-                          <div className="pl-3 mt-1 text-[0.92em]">
-                            <span className="text-stone-500">
-                              정답: ________________________________________
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
+                      {q.type === "true-false" && (
+                        <div className="flex gap-5 pl-3 text-[0.92em]">
+                          <span className="flex items-center gap-1.5">
+                            <span className="w-2.5 h-2.5 border border-stone-600 inline-block"></span>
+                            참 (True)
+                          </span>
+                          <span className="flex items-center gap-1.5">
+                            <span className="w-2.5 h-2.5 border border-stone-600 inline-block"></span>
+                            거짓 (False)
+                          </span>
+                        </div>
+                      )}
 
-                  <div className="pt-2 mt-2 border-t border-stone-200 flex justify-between text-[8pt] font-sans text-stone-400 shrink-0">
-                    <span>※ 각 문항의 빈칸을 채우거나 알맞은 보기를 선택하세요.</span>
-                    <span>Quiz Sheet</span>
-                  </div>
+                      {q.type === "fill-blank" && (
+                        <div className="pl-3 mt-1 text-[0.92em]">
+                          <span className="text-stone-500">
+                            정답: ________________________________________
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="pt-3 mt-5 border-t border-stone-200 flex justify-between text-[8pt] font-sans text-stone-400">
+                  <span>※ 각 문항의 빈칸을 채우거나 알맞은 보기를 선택하세요.</span>
+                  <span>III. 복습 진단 퀴즈</span>
                 </div>
               </section>
             )}
 
             {/* PAGE 4: Answer Key (1 A4 sheet) */}
             {printConfig.includeAnswers && (
-              <section className="print-a4-page p-2">
-                <div className="border-b-2 border-stone-900 pb-2 mb-2.5 flex items-end justify-between gap-4 shrink-0">
+              <section className="print-a4-page">
+                <div className="border-b-2 border-stone-900 pb-2.5 mb-3.5 flex items-end justify-between gap-4">
                   <div>
                     <p className="text-[8.5pt] font-mono uppercase tracking-wider text-emerald-700">
                       나의 복습 메이트 • 채점 및 해설지
@@ -1250,97 +1240,42 @@ export default function StudySetView({
                     <h1 className="text-[15pt] font-extrabold tracking-tight leading-tight text-emerald-900">
                       IV. 정답 가이드 & 상세 해설
                     </h1>
-                    <p className="text-[9.5pt] font-semibold text-stone-600 mt-0.5 truncate max-w-[125mm]">
+                    <p className="text-[9.5pt] font-semibold text-stone-600 mt-0.5">
                       {studySet.title}
                     </p>
                   </div>
-                  <div className="text-[8.5pt] font-mono text-stone-600 text-right shrink-0 border border-stone-300 px-2.5 py-1 rounded">
+                  <div className="text-[8.5pt] font-mono text-stone-600 text-right shrink-0">
                     <div>작성일: {formattedDate}</div>
                     <div>총 {studySet.quiz.length}문항</div>
                   </div>
                 </div>
 
-                <div className="print-card border border-stone-300 rounded-xl p-3.5 flex-1 overflow-hidden">
-                  <div
-                    className={
-                      useTwoColAnswers
-                        ? "grid grid-cols-2 gap-x-4 gap-y-2.5 text-[8.5pt] leading-snug"
-                        : "space-y-3 text-[9.5pt] leading-snug"
-                    }
-                  >
-                    {studySet.quiz.map((q: QuizQuestion, i: number) => (
-                      <div
-                        key={q.id}
-                        className="border-b border-stone-200 pb-2 last:border-0 break-inside-avoid"
-                      >
-                        <p className="font-bold text-stone-900">
-                          {i + 1}번 정답:{" "}
-                          <span className="text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 font-mono font-bold">
-                            {q.correctAnswer}
-                          </span>
-                        </p>
-                        <p className="text-stone-500 italic mt-0.5 text-[0.9em] line-clamp-2">
-                          문제: {q.question}
-                        </p>
-                        <p className="text-stone-700 mt-0.5">
-                          <strong>해설:</strong> {q.explanation}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </section>
-            )}
-
-            {/* PAGE 5: Incorrect Answer Notebook (Optional, 1 A4 sheet) */}
-            {printConfig.includeIncorrect && setIncorrects.length > 0 && (
-              <section className="print-a4-page p-2">
-                <div className="border-b-2 border-stone-900 pb-2 mb-2.5 flex items-end justify-between gap-4 shrink-0">
-                  <div>
-                    <p className="text-[8.5pt] font-mono uppercase tracking-wider text-rose-600">
-                      나의 복습 메이트 • 집중 복습 노트
-                    </p>
-                    <h1 className="text-[15pt] font-extrabold tracking-tight leading-tight text-rose-900">
-                      V. 나의 오답 노트
-                    </h1>
-                    <p className="text-[9.5pt] font-semibold text-stone-600 mt-0.5 truncate max-w-[125mm]">
-                      {studySet.title}
-                    </p>
-                  </div>
-                  <div className="text-[8.5pt] font-mono text-stone-600 text-right shrink-0 border border-stone-300 px-2.5 py-1 rounded">
-                    <div>작성일: {formattedDate}</div>
-                    <div>오답: {setIncorrects.length}문항</div>
-                  </div>
-                </div>
-
-                <div className="print-card border border-stone-300 rounded-xl p-3.5 flex-1 overflow-hidden">
-                  <div
-                    className={
-                      useTwoColIncorrect
-                        ? "grid grid-cols-2 gap-x-4 gap-y-2.5 text-[8.5pt] leading-snug"
-                        : "space-y-3 text-[9.5pt] leading-snug"
-                    }
-                  >
-                    {setIncorrects.map((item, idx) => (
-                      <div
-                        key={item.id}
-                        className="border border-stone-200 rounded-lg p-2.5 break-inside-avoid bg-stone-50/30"
-                      >
-                        <p className="font-bold text-stone-900 mb-1">
-                          오답 {idx + 1}. {item.questionText}
-                        </p>
-                        <p className="text-rose-700 text-[0.9em]">
-                          • 내가 쓴 답: <span className="line-through">{item.userAnswer}</span>
-                        </p>
-                        <p className="text-emerald-800 font-bold text-[0.9em]">
-                          • 정답: {item.correctAnswer}
-                        </p>
-                        <p className="text-stone-700 mt-1 text-[0.9em]">
-                          <strong>해설:</strong> {item.explanation}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
+                <div
+                  className={
+                    useTwoColAnswers
+                      ? "grid grid-cols-2 gap-x-5 gap-y-3 text-[8.5pt] leading-snug"
+                      : "space-y-3 text-[9.5pt] leading-snug"
+                  }
+                >
+                  {studySet.quiz.map((q: QuizQuestion, i: number) => (
+                    <div
+                      key={q.id}
+                      className="border-b border-stone-200 pb-2.5 break-inside-avoid"
+                    >
+                      <p className="font-bold text-stone-900">
+                        {i + 1}번 정답:{" "}
+                        <span className="text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 font-mono font-bold">
+                          {q.correctAnswer}
+                        </span>
+                      </p>
+                      <p className="text-stone-500 italic mt-0.5 text-[0.9em]">
+                        문제: {q.question}
+                      </p>
+                      <p className="text-stone-700 mt-0.5">
+                        <strong>해설:</strong> {q.explanation}
+                      </p>
+                    </div>
+                  ))}
                 </div>
               </section>
             )}
@@ -1468,27 +1403,6 @@ export default function StudySetView({
                     </p>
                   </div>
                 </label>
-
-                {/* 5. Incorrect Notes (only when there are incorrect items) */}
-                {setIncorrects.length > 0 && (
-                  <label className="flex items-start gap-3 p-3 rounded-2xl border border-rose-100 dark:border-rose-900/40 hover:bg-rose-50/40 dark:hover:bg-rose-950/20 cursor-pointer transition-all">
-                    <input
-                      type="checkbox"
-                      checked={printConfig.includeIncorrect}
-                      onChange={(e) => setPrintConfig({ ...printConfig, includeIncorrect: e.target.checked })}
-                      className="w-4 h-4 mt-0.5 accent-rose-600 rounded cursor-pointer"
-                    />
-                    <div>
-                      <span className="text-xs font-bold text-rose-700 dark:text-rose-300 flex items-center gap-1.5">
-                        <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
-                        오답 노트 포함 (A4 1장 • {setIncorrects.length}문항)
-                      </span>
-                      <p className="text-[10px] text-stone-400 dark:text-stone-500 mt-0.5">
-                        틀린 문제와 나의 오답, 해설을 모아 별도 A4 1장 페이지로 출력합니다.
-                      </p>
-                    </div>
-                  </label>
-                )}
               </div>
 
               {/* Actions Footer */}
@@ -1505,8 +1419,7 @@ export default function StudySetView({
                     !printConfig.includeSummary &&
                     !printConfig.includeFlashcards &&
                     !printConfig.includeQuiz &&
-                    !printConfig.includeAnswers &&
-                    !(printConfig.includeIncorrect && setIncorrects.length > 0)
+                    !printConfig.includeAnswers
                   }
                   className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-stone-200 dark:disabled:bg-stone-800 disabled:text-stone-400 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer shadow-md transition-all animate-pulse"
                 >
